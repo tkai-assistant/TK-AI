@@ -1,0 +1,130 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TK AI</title>
+<style>
+body {
+  background:#050b18;
+  color:white;
+  font-family:Arial;
+  text-align:center;
+  padding:40px 15px;
+}
+.box {
+  background:#101b30;
+  border:1px solid #008cff;
+  border-radius:25px;
+  padding:30px 15px;
+  max-width:400px;
+  margin:auto;
+  box-shadow:0 0 25px #008cff55;
+}
+h1 {color:#19aaff}
+.circle {
+  margin:35px auto;
+  width:150px;height:150px;
+  border:5px solid #008cff;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:65px;
+}
+button {
+  background:#008cff;
+  color:white;
+  border:0;
+  border-radius:30px;
+  padding:16px 25px;
+  font-size:18px;
+}
+#status {color:#42c5ff}
+#reply {min-height:45px}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>🤖 TK AI</h1>
+<p>Your Personal Voice Assistant</p>
+<div class="circle">🎙️</div>
+<p id="status">TK AI Ready...</p>
+<button id="mic">🎤 Talk to TK AI</button>
+<p id="reply">Hello! Main TK AI hoon.</p>
+</div>
+
+<script>
+const status = document.getElementById("status");
+const reply = document.getElementById("reply");
+const mic = document.getElementById("mic");
+
+function say(text) {
+  reply.innerText = text;
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+    let msg = new SpeechSynthesisUtterance(text);
+    msg.lang = "hi-IN";
+    speechSynthesis.speak(msg);
+  }
+}
+
+mic.addEventListener("click", function() {
+  const SR = window.SpeechRecognition ||
+             window.webkitSpeechRecognition;
+
+  if (!SR) {
+    say("Voice recognition is not supported here. Please try Chrome.");
+    status.innerText = "Recognition unavailable";
+    return;
+  }
+
+  try {
+    const rec = new SR();
+    rec.lang = "hi-IN";
+    rec.continuous = false;
+
+    rec.onstart = () => status.innerText = "Listening...";
+    rec.onerror = (e) => {
+      status.innerText = "Error: " + e.error;
+      say("Mic error. Please check permission.");
+    };
+
+    rec.onresult = (e) => {
+      const command =
+        e.results[0][0].transcript.toLowerCase();
+
+      status.innerText = "You said: " + command;
+
+      if (command.includes("youtube")) {
+        say("YouTube khol raha hoon.");
+        setTimeout(() =>
+          window.open("https://youtube.com", "_blank"), 800);
+      }
+      else if (command.includes("hello") ||
+               command.includes("namaste")) {
+        say("Hello! Main TK AI hoon.");
+      }
+      else if (command.includes("time") ||
+               command.includes("samay")) {
+        say("Time hai " +
+          new Date().toLocaleTimeString());
+      }
+      else {
+        say("Aapki command samajh nahi aayi.");
+      }
+    };
+
+    rec.onend = () => {
+      if (status.innerText === "Listening...")
+        status.innerText = "TK AI Ready...";
+    };
+
+    rec.start();
+  } catch(error) {
+    status.innerText = "Error: " + error.message;
+  }
+});
+</script>
+</body>
+</html>
