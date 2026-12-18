@@ -1,128 +1,230 @@
-
+ 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TK AI</title>
 <style>
-body {
-  background:#050b18;
-  color:white;
-  font-family:Arial;
-  text-align:center;
-  padding:40px 15px;
-}
-.box {
-  background:#101b30;
-  border:1px solid #008cff;
-  border-radius:25px;
-  padding:30px 15px;
-  max-width:400px;
-  margin:auto;
-  box-shadow:0 0 25px #008cff55;
-}
-h1 {color:#19aaff}
-.circle {
-  margin:35px auto;
-  width:150px;height:150px;
-  border:5px solid #008cff;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-  font-size:65px;
-}
-button {
-  background:#008cff;
-  color:white;
-  border:0;
-  border-radius:30px;
-  padding:16px 25px;
-  font-size:18px;
-}
-#status {color:#42c5ff}
-#reply {min-height:45px}
+  * { box-sizing: border-box; }
+  body {
+    background:#050b18;
+    color:white;
+    font-family:Arial,sans-serif;
+    text-align:center;
+    padding:40px 15px;
+    margin:0;
+  }
+  .box {
+    background:#101b30;
+    border:1px solid #008cff;
+    border-radius:25px;
+    padding:30px 15px;
+    max-width:400px;
+    margin:auto;
+    box-shadow:0 0 25px #008cff55;
+  }
+  h1 { color:#19aaff; }
+  .circle {
+    margin:35px auto;
+    width:150px;
+    height:150px;
+    border:5px solid #008cff;
+    border-radius:50%;
+    display:grid;
+    place-items:center;
+    font-size:65px;
+  }
+  button {
+    background:#008cff;
+    color:white;
+    border:0;
+    border-radius:30px;
+    padding:16px 25px;
+    font-size:18px;
+    cursor:pointer;
+  }
+  button:disabled { opacity:.65; }
+  #status { color:#42c5ff; overflow-wrap:anywhere; }
+  #reply { min-height:45px; overflow-wrap:anywhere; }
+  .hint { color:#b8c5d8; font-size:14px; line-height:1.6; }
 </style>
 </head>
 <body>
 <div class="box">
-<h1>🤖 TK AI</h1>
-<p>Your Personal Voice Assistant</p>
-<div class="circle">🎙️</div>
-<p id="status">TK AI Ready...</p>
-<button id="mic">🎤 Talk to TK AI</button>
-<p id="reply">Hello! Main TK AI hoon.</p>
+  <h1>🤖 TK AI</h1>
+  <p>Your Personal Voice Assistant</p>
+  <div class="circle">🎙️</div>
+  <p id="status">TK AI Ready...</p>
+  <button id="mic">🎤 Talk to TK AI</button>
+  <p id="reply">नमस्ते! मैं TK AI हूँ। मुझसे हिंदी या English में बात करें।</p>
+  <p class="hint">उदाहरण: YouTube खोलो, Google खोलो, समय बताओ, तारीख बताओ।</p>
 </div>
 
 <script>
-const status = document.getElementById("status");
-const reply = document.getElementById("reply");
+const statusEl = document.getElementById("status");
+const replyEl = document.getElementById("reply");
 const mic = document.getElementById("mic");
 
 function say(text) {
-  reply.innerText = text;
+  replyEl.innerText = text;
   if ("speechSynthesis" in window) {
-    speechSynthesis.cancel();
-    let msg = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.cancel();
+    const msg = new SpeechSynthesisUtterance(text);
     msg.lang = "hi-IN";
-    speechSynthesis.speak(msg);
+    window.speechSynthesis.speak(msg);
   }
 }
 
-mic.addEventListener("click", function() {
-  const SR = window.SpeechRecognition ||
-             window.webkitSpeechRecognition;
+function normalizeCommand(value) {
+  return value
+    .toLocaleLowerCase("hi-IN")
+    .replace(/[.,!?।]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-  if (!SR) {
-    say("Voice recognition is not supported here. Please try Chrome.");
-    status.innerText = "Recognition unavailable";
+function hasAny(command, phrases) {
+  return phrases.some(phrase => command.includes(phrase));
+}
+
+function handleCommand(rawCommand) {
+  const command = normalizeCommand(rawCommand);
+  statusEl.innerText = "आपने कहा: " + rawCommand;
+
+  // YouTube
+  if (hasAny(command, [
+    "youtube", "you tube", "यूट्यूब", "यु ट्यूब", "यूटुब"
+  ])) {
+    say("YouTube खोल रहा हूँ।");
+    setTimeout(() => {
+      window.location.href = "https://www.youtube.com/";
+    }, 900);
+    return;
+  }
+
+  // Google
+  if (hasAny(command, [
+    "google", "गूगल", "गुगल"
+  ])) {
+    say("Google खोल रहा हूँ।");
+    setTimeout(() => {
+      window.location.href = "https://www.google.com/";
+    }, 900);
+    return;
+  }
+
+  // Current time
+  if (hasAny(command, [
+    "time", "समय", "टाइम", "कितने बजे", "बज रहे"
+  ])) {
+    const currentTime = new Date().toLocaleTimeString("hi-IN", {
+      hour: "numeric",
+      minute: "2-digit"
+    });
+    say("अभी समय है " + currentTime);
+    return;
+  }
+
+  // Today's date
+  if (hasAny(command, [
+    "date", "तारीख", "आज की डेट", "आज कौन सा दिन", "आज कौनसी तारीख"
+  ])) {
+    const today = new Date().toLocaleDateString("hi-IN", {
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+    say("आज की तारीख है " + today);
+    return;
+  }
+
+  // Greetings
+  if (hasAny(command, [
+    "hello", "नमस्ते", "नमस्कार", "हेलो", "हैलो", "हाय", "hi", "हेलो तक आई"
+  ])) {
+    say("नमस्ते! मैं TK AI हूँ। बताइए, मैं आपकी क्या मदद करूँ?");
+    return;
+  }
+
+  say("माफ कीजिए, यह कमांड अभी मुझे समझ नहीं आई। YouTube खोलो या समय बताओ बोलकर देखें।");
+}
+
+mic.addEventListener("click", () => {
+  const SpeechRecognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!SpeechRecognition) {
+    statusEl.innerText = "Voice recognition उपलब्ध नहीं है।";
+    say("कृपया Android Chrome में इस वेबसाइट को खोलें।");
     return;
   }
 
   try {
-    const rec = new SR();
-    rec.lang = "hi-IN";
-    rec.continuous = false;
+    const recognition = new SpeechRecognition();
+    recognition.lang = "hi-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 3;
 
-    rec.onstart = () => status.innerText = "Listening...";
-    rec.onerror = (e) => {
-      status.innerText = "Error: " + e.error;
-      say("Mic error. Please check permission.");
+    mic.disabled = true;
+    statusEl.innerText = "सुन रहा हूँ...";
+
+    recognition.onresult = (event) => {
+      const result = event.results[0];
+      const transcripts = [];
+
+      for (let i = 0; i < result.length; i++) {
+        transcripts.push(result[i].transcript);
+      }
+
+      // Try each recognition alternative until a supported command matches.
+      let matched = false;
+      for (const transcript of transcripts) {
+        const normalized = normalizeCommand(transcript);
+        const supported = hasAny(normalized, [
+          "youtube", "you tube", "यूट्यूब", "यु ट्यूब", "यूटुब",
+          "google", "गूगल", "गुगल",
+          "time", "समय", "टाइम", "कितने बजे", "बज रहे",
+          "date", "तारीख", "आज की डेट", "आज कौन सा दिन", "आज कौनसी तारीख",
+          "hello", "नमस्ते", "नमस्कार", "हेलो", "हैलो", "हाय", "hi",
+          "हेलो तक आई"
+        ]);
+        if (supported) {
+          handleCommand(transcript);
+          matched = true;
+          break;
+        }
+      }
+
+      if (!matched) {
+        handleCommand(transcripts[0] || "");
+      }
     };
 
-    rec.onresult = (e) => {
-      const command =
-        e.results[0][0].transcript.toLowerCase();
-
-      status.innerText = "You said: " + command;
-
-      if (command.includes("youtube")) {
-        say("YouTube khol raha hoon.");
-        setTimeout(() =>
-          window.open("https://youtube.com", "_blank"), 800);
-      }
-      else if (command.includes("hello") ||
-               command.includes("namaste")) {
-        say("Hello! Main TK AI hoon.");
-      }
-      else if (command.includes("time") ||
-               command.includes("samay")) {
-        say("Time hai " +
-          new Date().toLocaleTimeString());
-      }
-      else {
-        say("Aapki command samajh nahi aayi.");
+    recognition.onerror = (event) => {
+      statusEl.innerText = "Mic error: " + event.error;
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        say("माइक्रोफोन की अनुमति नहीं मिली। Chrome की Site Settings में Microphone Allow करें।");
+      } else if (event.error === "no-speech") {
+        say("आपकी आवाज सुनाई नहीं दी। कृपया दोबारा बोलें।");
+      } else {
+        say("आवाज पहचानने में समस्या हुई। कृपया दोबारा कोशिश करें।");
       }
     };
 
-    rec.onend = () => {
-      if (status.innerText === "Listening...")
-        status.innerText = "TK AI Ready...";
+    recognition.onend = () => {
+      mic.disabled = false;
+      if (statusEl.innerText === "सुन रहा हूँ...") {
+        statusEl.innerText = "TK AI Ready...";
+      }
     };
 
-    rec.start();
-  } catch(error) {
-    status.innerText = "Error: " + error.message;
+    recognition.start();
+  } catch (error) {
+    mic.disabled = false;
+    statusEl.innerText = "Error: " + error.message;
+    say("माइक्रोफोन शुरू नहीं हो पाया। कृपया दोबारा कोशिश करें।");
   }
 });
 </script>
